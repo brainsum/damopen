@@ -207,22 +207,30 @@ class VideoThumbnail {
    *   The video file.
    *
    * @return string
-   *   The source uri (either a URL or a file path).
+   *   The source URI, either a URL or an absolute file path.
+   *
+   * @throws \RuntimeException
+   *   If the local video path cannot be resolved.
    */
   protected function sourceUri(FileInterface $video): string {
-    $scheme = $this->streamWrapperManager->getViaUri($video->getFileUri());
+    $uri = $video->getFileUri();
+    $wrapper = $this->streamWrapperManager->getViaUri($uri);
 
-    if ($scheme === FALSE) {
+    if ($wrapper === FALSE) {
       // @todo: Maybe throw an exception.
-      return $video->getFileUri();
+      return $uri;
     }
 
-    if ($scheme instanceof LocalStream) {
-      return $video->getFileUri();
+    if ($wrapper instanceof LocalStream) {
+      $path = $this->fileSystem->realpath($uri);
+      if ($path === FALSE) {
+        throw new RuntimeException('The local video path could not be resolved.');
+      }
+      return $path;
     }
 
     return $this->fileUrlGenerator
-      ->generateAbsoluteString($video->getFileUri());
+      ->generateAbsoluteString($uri);
   }
 
   /**
