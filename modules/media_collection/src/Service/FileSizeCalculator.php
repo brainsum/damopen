@@ -127,10 +127,11 @@ final class FileSizeCalculator {
       $media = $item->media();
 
       if ($media->bundle() === 'image') {
-        /** @var \Drupal\image\ImageStyleInterface $style */
-        $style = $item->get('style')->entity ?? NULL;
-        // @todo: Check for the existence of style. If not there, that's an inconsistent state.
-        $size += $this->calculateImageMediaSize($media, $style);
+        $style = $item->style();
+        if (is_a($style, ImageStyleInterface::class)) {
+          $size += $this->calculateImageMediaSize($media, $style);
+        }
+
         continue;
       }
 
